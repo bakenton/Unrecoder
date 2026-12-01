@@ -1455,3 +1455,202 @@ HANDOFF.md переписан под черновик, DESIGN.md и IDEAS.md д�
 ## Claude
 
 HANDOFF.md переписан, сессия добавлена в chat-log.md, закоммичено и запушено. Автор в `shift.html` ещё не играл.
+
+# Session 8 (2026-12-01): the author's arcade screen, streak and liked classes, a chain of three shifts
+
+## User
+
+where we are?
+
+## Claude
+
+Собрана смена `shift.html`, автор в неё не играл; три вопроса в ней закрыты значениями из примера. Следующий шаг: сыграть.
+
+## User
+
+(рисунок экрана: главная цель с полосой, под ней 4 подцели, строка с описанием и четырьмя цветными слотами, четыре агента со стрелками в слоты, блок с таблицей, счёт справа)
+
+i wanna ui like this
+
+main goal has progression bar. Easy to track you shift. You see what you need - 4 subgoals but need to decode them before start.
+When you decode you see type of quest by types of agents when you dragged agent at quest window you load subgoal bar i think.
+At finally you need to reach lowest level of main goal progress bar
+like this game like arcade and easy to track what you do
+
+but if we want various ways to reach main goals we need to design all 4 subgoals and agent opportuniries
+sounds difficult and planned but if we done 1 st stage gonna be easy later i think
+now we dont have pipeline for level
+
+so lets design
+
+## Claude
+
+Пересказан рисунок, предложены правила первого этапа (слот = сегмент, 16 сегментов, черта, стамина как решено, неровные подцели) и формат уровня списком. Вопрос: одна группа на подцель или на слот.
+
+## User
+
+16 decodes per shift
+4 subgoals with 4 code for each one
+
+## Claude
+
+Пример одной подцели на бумаге. Развилка: подцели по одной или все открыты сразу.
+
+## User
+
+One by one
+
+## Claude
+
+Сведён первый этап, названо, что будет поставлено без решения. Вопрос: собирать?
+
+## User
+
+at first need to design whole level quests and goals by agents type
+
+## Claude
+
+Уровень на бумаге из фраз прежней таблицы, неровный. Подсчёт: при этих правилах любая разумная игра кончается на 12 из 16, выбор ничего не меняет. Предложен бонус +2 за полностью закрытую подцель.
+
+## User
+
+(таблица из Notion: строки watcher, thief, negotiator, courier, столбцы 1–4, 16 действий)
+
+di wanna type by myself
+
+so agent types
+watcher
+thief
+переговорщик
+courier
+
+colours doesnt matter
+
+so and main goal - collect компромат на политика
+
+and we need 16 actions at first design straight with out miss types of agents
+
+drawn mockup in notion
+
+## Claude
+
+Таблица принята как уровень. Отмечено: в ровном уровне стамины хватает всегда, потерять сегмент можно только ошибкой чтения. Вопрос: собирать как `arcade.html`?
+
+## User
+
+yes now it play straight but with this scheme we can easily delete something or rename or something else. make harder i think now we have operation skeleton
+
+## Claude
+
+Собран `prototype/draft/arcade.html` с ровным уровнем автора: полоса из 16 сегментов, черта 12, уровень списком в начале файла, таблица собирается из него, 44 ложных действия. Прогнано скриптом.
+
+## User
+
+okay played nice
+
+so we can design shift progressions
+
+like first shift only 1 subgoal
+secon 2 and third 4 - 4 is usual game size
+at shift 4 player reach some difficult spots - same quests or quest for 2 stamina or something else
+
+now we have game core loop with 16 actions and progress bar
+
+ithink so
+
+you?
+
+## Claude
+
+Согласие с порядком. В четвёртую смену предложено повторное действие и бонус за полную подцель, действие за 2 стамины в пятую. Вопрос: собирать цепочку из трёх смен?
+
+## User
+
+so okay
+i designed first 16 actions and you must create like a script for auto generating operations of add maybe 5 new shift - 80 actions
+but at first need to design first shifts
+
+how to do game hard?
+2 stamina action - you little bit loose score bar because cant act in next step
+same quest - little loose
+quest more than agents
+agent doesnt able to perform at this turn
+quest with half  specializiation - half score points
+
+i think so
+
+## Claude
+
+Пять сложных мест разложены по сменам 4–8. Замечено: по одному они отнимают от полосы, но выбора не дают; выбор появляется в парах. Генератор: скрипт делает каркас и черту, тексты пишет автор.
+
+## User
+
+but when player have a choice they need a consequences
+now only score bar and agent class doesnt matter
+but now player have choise and choose for load progress bar. only bar and nothing else
+
+i think with classes need any affect on mayber agent or something. BEcause when you have same quest you cant choose you just drag agent at any rest quest. I think is main trouble in design now. Now price for agent when you choose wrong class
+
+## Claude
+
+Три варианта последствия для агента: пропускает следующую подцель; серия; учится чужому классу. Рекомендован первый.
+
+## User
+
+(цитата варианта 2, серия)
+
+looks good and also we need add some stuff for money. Like a things that buff our agents or give extra stamina or 1 time change agent class or something else. Player can choose and also choose buy расходники and get more points in bar or loose them when dont use buffs and dont collect moeny. But money is another new rule and economic
+
+## Claude
+
+Правила серии с числами (с третьего своего действия подряд 2 сегмента, полоса 24). Деньги предложено отложить и начать с «очки сверх черты, магазин между сменами».
+
+## User
+
+also money depends on player choices - how money right quest, main score and another
+also need fines
+but now game have a lot of rules and punishments and no another buffs for choices or gameplay. Money give buffs but with accurate play style
+
+so need any maybe buff system for each agent. When you make choice its affect agent. He can like it or hate. Finally it became a some buff or something i think
+
+## Claude
+
+Предложено убрать двойную цену стамины и добавить к серии любимый чужой класс по кругу; пример с повторным действием даёт три способа сыграть. Деньги и штрафы придержать.
+
+## User
+
+Yes, build it
+
+## Claude
+
+Серия и любимые классы собраны в `arcade.html`; полоса 24, черта 20. Прогнано скриптом: чистая игра 24, обмен в первой подцели 22, в третьей 21, без расшифровки 16–18.
+
+## User
+
+now in build just one shift?
+
+## Claude
+
+Да, одна. Вопрос: собирать цепочку из трёх смен с временными действиями?
+
+## User
+
+Yes, build chain
+
+## Claude
+
+Собрана цепочка: 1, 2 и 4 подцели, счёт копится, провал переигрывается. Без спроса добавлено: серии переходят из смены в смену; черта считается от лучшей игры минус `slack`.
+
+## User
+
+okay
+played nice
+
+i think need to add some difficulties in 3rd shift too easy
+but gameplay looks good i feel
+
+also all for today, close iteration and write notion
+
+## Claude
+
+HANDOFF.md переписан, сессия добавлена в chat-log.md, решения записаны на корневую страницу в Notion, закоммичено.

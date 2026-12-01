@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unrecoder: arcade</title>
+<style>
+  :root {
+    --bg: #efe9dc; --paper: #fbf8f1; --ink: #1f1d1a; --muted: #8a8478; --line: #d8d0bf; --pick: #2f5d8a; --ok: #2e7d4f; --bad: #c0392b;
+    --k0: #e8d27a; --k1: #e8a98f; --k2: #9ec7e8; --k3: #b9d99a; --kx: #e7e2d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 "Courier New", monospace; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 16px 40px; display: grid; gap: 12px; }
+  .hint { color: var(--muted); margin: 0; }
+  .k0 { background: var(--k0); } .k1 { background: var(--k1); } .k2 { background: var(--k2); } .k3 { background: var(--k3); }
+  .kx { background: var(--kx); color: var(--muted); }
+
+  .goal { border: 3px solid var(--ink); border-radius: 6px; background: var(--paper); padding: 10px 12px; display: grid; gap: 8px; }
+  .goalhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+  .goalhead .name { font-size: 18px; font-weight: bold; letter-spacing: 1px; }
+  .goalhead .name small { font-size: 13px; font-weight: normal; color: var(--muted); }
+  .goalhead .score { font-size: 18px; font-weight: bold; color: var(--ok); }
+  .bar { display: flex; gap: 3px; position: relative; }
+  .seg { flex: 1; height: 22px; border: 2px solid var(--ink); border-radius: 3px; background: transparent; }
+  .seg.on { background: var(--ok); }
+  .seg.new { animation: pop .5s both; }
+  @keyframes pop { 0% { background: transparent; transform: scaleY(.3); } 60% { background: #6fd08f; transform: scaleY(1.4); } 100% { background: var(--ok); transform: none; } }
+  .bar .min { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 3px dashed var(--bad); }
+  .bar .min::after { content: 'min'; position: absolute; top: -15px; left: -14px; font-size: 11px; color: var(--bad); }
+  .subs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .sub { border: 2px solid var(--line); border-radius: 4px; padding: 5px 8px; display: grid; gap: 4px; color: var(--muted); }
+  .sub.cur { border-color: var(--ink); color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+  .sub.past { color: var(--ink); }
+  .sub .seg { height: 10px; border-width: 1px; }
+  .verdict { text-align: center; font-size: 20px; font-weight: bold; letter-spacing: 4px; padding: 8px; border: 2px solid; border-radius: 6px; background: var(--paper); }
+  .verdict.ok { color: var(--ok); } .verdict.fail { color: var(--bad); }
+
+  .stage { display: grid; grid-template-columns: 200px 1fr; gap: 10px; }
+  .desc { background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .desc b { font-size: 16px; }
+  .desc small { color: var(--muted); }
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .slot { background: var(--paper); border: 2px solid var(--line); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 170px; cursor: pointer; }
+  .slot.sel { border-color: var(--pick); box-shadow: 0 0 0 2px var(--pick); }
+  .slot.over { border-color: var(--ink); }
+  .slot .group { font-size: 22px; letter-spacing: 6px; font-weight: bold; text-align: center; }
+  .slot .what { flex: 1; display: grid; place-items: center; text-align: center; border-radius: 4px; padding: 6px; min-height: 52px; }
+  .slot .what.closed { border: 2px dashed var(--line); color: var(--muted); font-size: 22px; }
+  .slot .what small { display: block; font-size: 12px; opacity: .8; text-transform: uppercase; letter-spacing: 1px; }
+  .slot .seat { min-height: 76px; display: grid; place-items: center; gap: 2px; border-top: 1px solid var(--line); padding-top: 6px; color: var(--muted); }
+  .slot .cost { font-size: 12px; color: var(--muted); } .slot .cost.bad { color: var(--bad); }
+  .slot .note { font-size: 12px; color: var(--muted); text-align: center; } .slot .note.bad { color: var(--bad); }
+  .slot .stamp { text-align: center; font-weight: bold; letter-spacing: 3px; }
+  .stamp.ok { color: var(--ok); } .stamp.short { color: var(--bad); } .stamp.none { color: var(--muted); }
+  .report .slot { cursor: default; }
+
+  .bench { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; flex: 1; padding: 6px; border: 2px dashed transparent; border-radius: 6px; }
+  .pool.over { border-color: var(--line); }
+  .agent { display: inline-flex; flex-direction: column; align-items: center; padding: 3px 12px; border: 2px solid var(--ink); border-radius: 4px; cursor: grab; color: var(--ink); line-height: 1.2; user-select: none; }
+  .agent b { text-transform: uppercase; letter-spacing: 1px; font-size: 13px; }
+  .agent .sta { font-size: 13px; letter-spacing: 2px; }
+  .agent .streak { font-size: 12px; } .agent .streak.form { font-weight: bold; color: var(--ok); background: var(--paper); padding: 0 4px; border-radius: 3px; }
+  .agent .likes { font-size: 11px; opacity: .7; }
+  .agent.sel { box-shadow: 0 0 0 3px var(--pick); }
+  .agent.out { opacity: .4; cursor: default; border-style: dashed; }
+  .bench button { font: inherit; font-size: 18px; padding: 8px 22px; cursor: pointer; border: 2px solid var(--ink); background: var(--paper); border-radius: 4px; letter-spacing: 2px; }
+  .bench button:hover { background: #fff; }
+
+  .key { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; display: grid; gap: 4px; }
+  .strip { display: grid; grid-template-columns: 90px repeat(10, 1fr); align-items: baseline; }
+  .strip h2 { margin: 0; font-size: 12px; letter-spacing: 1px; color: var(--muted); font-weight: normal; }
+  .strip span { font-size: 16px; letter-spacing: 2px; white-space: nowrap; }
+  .strip span b { color: var(--muted); margin-right: 5px; font-weight: normal; font-size: 13px; }
+
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; background: var(--paper); }
+  th { font-size: 15px; color: var(--muted); padding: 4px; width: 28px; }
+  th.hot { color: var(--ink); background: #e9e1cf; }
+  td { border: 1px solid var(--line); height: 46px; padding: 2px; text-align: center; font-size: 11px; line-height: 1.15; word-break: break-word; }
+  .picking td { cursor: pointer; }
+  .picking td:hover { outline: 2px solid var(--pick); outline-offset: -2px; }
+  @media (max-width: 900px) {
+    td { font-size: 9px; } .strip { grid-template-columns: 60px repeat(10, 1fr); } .strip span { font-size: 12px; letter-spacing: 0; }
+    .stage { grid-template-columns: 1fr; } .slots { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="goal">
+    <div class="goalhead"><span class="name" id="goalName"></span><span class="score" id="score"></span></div>
+    <div class="bar" id="mainBar"></div>
+    <div class="subs" id="subs"></div>
+  </section>
+  <div class="verdict" id="verdict" hidden></div>
+  <p class="hint" id="hint">Click an action, then a table cell: the first letter of the group gives the row, the second the column. An action of the agent's own type raises their streak; at streak 3 they fill two segments. A foreign action resets the streak, unless the agent likes that type. Nothing checks what you read.</p>
+  <div class="stage">
+    <div class="desc" id="desc"></div>
+    <div class="slots" id="slots"></div>
+  </div>
+  <div class="bench"><div class="pool" id="pool"></div><button id="go"></button></div>
+  <div class="key">
+    <div class="strip" id="rowKey"></div>
+    <div class="strip" id="colKey"></div>
+  </div>
+  <table id="table"></table>
+</main>
+<script>
+// A sketch of one shift as an arcade screen. The shift has a main goal with a progress bar and a minimum line, and
+// subgoals played one by one. A subgoal is a few actions, each arriving closed with a group of two letters; the key
+// turns the letters into a row and a column of the table, and the cell where they cross is the action. The colour
+// of the cell is the type of agent the action suits. Nothing checks what the player read. An agent goes out once a
+// subgoal and pays stamina; one who cannot pay does nothing. Each agent keeps a streak: an action of their own type
+// raises it, an action of the one foreign type they like leaves it, any other foreign action resets it. An action
+// done fills one segment of the subgoal, and one segment of the main goal, or two when the agent is in form (a
+// streak of FORM or more). The shift is passed if the main bar reaches the minimum line.
+
+// ---------- the level: edit freely ----------
+// Each subgoal lists its actions as [type of agent, text]. Rename, delete or add actions and subgoals as you like;
+// a type may repeat or be missing in a subgoal. The table is built from these texts, so nothing else needs changing.
+
+const TYPES = ['watcher', 'thief', 'negotiator', 'courier']; // one agent of each type
+const LIKES = { watcher: 'thief', thief: 'courier', courier: 'negotiator', negotiator: 'watcher' }; // the foreign type each agent likes
+
+// The shifts are played in this order. `slack` is how many segments of the main bar the player may lose and still
+// pass. The actions of shifts 1 and 2 are placeholders: retype them.
+const LEVELS = [{
+  goal: 'Find where the politician lives',
+  slack: 0,
+  subgoals: [
+    { name: 'Subgoal 1', actions: [
+      ['watcher', 'follow the politician\'s car'],
+      ['thief', 'steal the address book'],
+      ['negotiator', 'ask the doorman'],
+      ['courier', 'bring the address to hq'],
+    ] },
+  ],
+}, {
+  goal: 'Get our man into the staff',
+  slack: 2,
+  subgoals: [
+    { name: 'Subgoal 1', actions: [
+      ['watcher', 'watch the staff entrance'],
+      ['thief', 'steal a staff badge'],
+      ['negotiator', 'befriend the cook'],
+      ['courier', 'bring the badge to the forger'],
+    ] },
+    { name: 'Subgoal 2', actions: [
+      ['watcher', 'note delivery times'],
+      ['thief', 'copy the staff list'],
+      ['negotiator', 'get our man hired'],
+      ['courier', 'deliver the fake papers'],
+    ] },
+  ],
+}, {
+  goal: 'Collect компромат на политика',
+  slack: 4,
+  subgoals: [
+    { name: 'Subgoal 1', actions: [
+      ['watcher', 'watch embassy'],
+      ['thief', 'steal keys of exit door'],
+      ['negotiator', 'come at embassy with offer'],
+      ['courier', 'looking for spy devices'],
+    ] },
+    { name: 'Subgoal 2', actions: [
+      ['watcher', 'recognize working hours and rest days'],
+      ['thief', 'looking for id card of security officer'],
+      ['negotiator', 'make offer a real deal'],
+      ['courier', 'bring devices at secret spot'],
+    ] },
+    { name: 'Subgoal 3', actions: [
+      ['watcher', 'create timesheet'],
+      ['thief', 'steal security uniform'],
+      ['negotiator', 'start briefings'],
+      ['courier', 'deliver timesheet to hq'],
+    ] },
+    { name: 'Subgoal 4', actions: [
+      ['watcher', 'watch final operation'],
+      ['thief', 'steal docs and papers'],
+      ['negotiator', 'provide meeting'],
+      ['courier', 'deliver compromising evidence to hq'],
+    ] },
+  ],
+}];
+
+// ---------- knobs ----------
+
+const START = 2; // stamina of each agent at the start of the shift
+const REGEN_BEFORE = [2, 4]; // every agent gets +1 before these subgoals; stamina piles up with no cap
+const OFF_EXTRA = 0; // an action of another type costs this much more stamina
+const FORM = 3; // with a streak this long the agent is in form
+const FORM_FILL = 2; // segments of the main bar an agent in form fills with one action
+const CARRY_STREAK = true; // agents keep their streaks from shift to shift
+const POINTS = 100; // score for each segment
+
+// ---------- the rest of the table ----------
+// Actions that are not in the level: they fill the table so that a cell has to be found, not guessed.
+
+const DECOYS = {
+  watcher: ['watch the hotel', 'watch the exit door', 'follow the driver', 'count the guards', 'photograph the guest', 'watch the secret spot',
+    'note car numbers', 'watch the security officer', 'check the meeting place', 'follow the courier', 'watch the hq'],
+  thief: ['steal the timesheet', 'steal car keys', 'copy the id card', 'open the safe', 'steal the offer', 'take the guest list',
+    'steal spy devices', 'swap the papers', 'steal the seal', 'open the office', 'steal a passport'],
+  negotiator: ['bribe the security officer', 'call the embassy', 'make a false offer', 'talk to the driver', 'invite the guest', 'stall the meeting',
+    'ask for working hours', 'cancel the deal', 'meet the secretary', 'promise papers', 'arrange a rest day'],
+  courier: ['deliver keys to hq', 'bring the uniform', 'deliver the offer', 'hide the devices', 'bring papers to secret spot', 'deliver id card',
+    'carry the money', 'pick up the package', 'deliver docs to embassy', 'bring the car', 'take the film to hq'],
+};
+const RADIO = ['over', 'out', 'repeat', 'wait', 'copy', 'no reply', 'radio check', 'figure', 'spell', 'cancel'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXY';
+
+function rng(seed) { // mulberry32: the table is the same every time, so it can be learned
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const shuffle = (arr, r = Math.random) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+
+// The table, one for all shifts: every action of every level, then decoys, then radio words and blanks up to 100 cells. Cell "rc" is
+// cells[r * 10 + c]; `kind` is a type of agent or 'other'.
+const cells = (() => {
+  const seen = new Set();
+  const list = [];
+  const add = (kind, text) => { if (list.length < 100 && !seen.has(text)) { seen.add(text); list.push({ kind, text }); } };
+  for (const level of LEVELS) for (const s of level.subgoals) for (const [kind, text] of s.actions) add(kind, text);
+  const most = Math.max(...Object.values(DECOYS).map((d) => d.length));
+  for (let i = 0; i < most; i++) for (const kind of TYPES) if (DECOYS[kind][i]) add(kind, DECOYS[kind][i]);
+  for (const text of RADIO) add('other', text);
+  while (list.length < 100) list.push({ kind: 'other', text: '·' });
+  return shuffle(list, rng(42));
+})();
+const cellOf = (text) => cells.findIndex((c) => c.text === text);
+const kindClass = (kind) => (TYPES.includes(kind) ? `k${TYPES.indexOf(kind) % 4}` : 'kx');
+
+
+/** 25 letters over 10 digits, 2 or 3 each. */
+function keyHalf() {
+  const letters = shuffle([...LETTERS]);
+  let at = 0;
+  return shuffle([3, 3, 3, 3, 3, 2, 2, 2, 2, 2]).map((n) => letters.slice(at, (at += n)).sort().join(''));
+}
+
+// ---------- state ----------
+
+const agents = TYPES.map((type) => ({ type, sta: START, streak: 0 }));
+let shift; // index of the level being played
+let LEVEL, LAST; // that level and the index of its last subgoal
+let TOTAL, LINE; // the length of the main bar in this shift and the segments needed to pass it
+let entry; // the streaks the agents came into this shift with: a failed shift is replayed from them
+let bank; // segments filled in the shifts already passed
+let sub; // index of the subgoal being played
+let fill; // fill[i]: actions done in subgoal i
+let main; // segments of the main bar filled
+let fresh, freshMain; // what the last send added to the subgoal and to the main bar: drawn with a pop
+let key, slots; // slots: [{kind, cell, group, read: cell index or null, agent: index or null, outcome, gain, mood}]
+let phase; // 'plan' or 'report'
+let selSlot = null, selAgent = null;
+
+/** What an action of type `kind` does to the agent: the streak after it, the segments it fills, and how it sits. */
+function effect(agent, kind) {
+  const mood = agent.type === kind ? 'own' : LIKES[agent.type] === kind ? 'liked' : 'disliked';
+  const streak = mood === 'own' ? agent.streak + 1 : mood === 'liked' ? agent.streak : 0;
+  return { mood, streak, gain: streak >= FORM ? FORM_FILL : 1 };
+}
+
+/** Start level n. Level 0 starts the whole game over. */
+function startShift(n) {
+  shift = n;
+  LEVEL = LEVELS[n];
+  LAST = LEVEL.subgoals.length - 1;
+  if (n === 0) bank = 0;
+  entry = agents.map((a) => (n > 0 && CARRY_STREAK ? a.streak : 0));
+  newShift();
+}
+
+/** Play the current level from its start: also the way a failed shift is replayed. */
+function newShift() {
+  sub = -1;
+  fill = LEVEL.subgoals.map(() => 0);
+  main = 0;
+  agents.forEach((a, i) => { a.sta = START; a.streak = entry[i]; });
+  // The main bar is as long as the best play: every agent doing an action of their own type in every subgoal.
+  TOTAL = agents.reduce((n, a) => n + LEVEL.subgoals.reduce((m, _, i) => m + (a.streak + i + 1 >= FORM ? FORM_FILL : 1), 0), 0);
+  LINE = Math.max(1, TOTAL - LEVEL.slack);
+  newSub();
+}
+
+function newSub() {
+  sub += 1;
+  fresh = freshMain = 0;
+  if (REGEN_BEFORE.includes(sub + 1)) for (const a of agents) a.sta += 1;
+  key = { rows: keyHalf(), cols: keyHalf() };
+  slots = shuffle(LEVEL.subgoals[sub].actions.map(([kind, text]) => {
+    const cell = cellOf(text);
+    return { kind, cell, group: pick([...key.rows[Math.floor(cell / 10)]]) + pick([...key.cols[cell % 10]]), read: null, agent: null, outcome: null };
+  }));
+  phase = 'plan';
+  selSlot = selAgent = null;
+  render();
+}
+
+/** Label the slot picked with the cell clicked. Right or wrong, it is what the player believes. */
+function read(i) {
+  if (phase !== 'plan' || selSlot === null) return;
+  slots[selSlot].read = i;
+  selSlot = null;
+  render();
+}
+
+function assign(a, k) {
+  if (phase !== 'plan' || agents[a].sta < 1) return;
+  for (const s of slots) if (s.agent === a) s.agent = null;
+  if (k !== null) slots[k].agent = a;
+  selAgent = selSlot = null;
+  render();
+}
+
+function clickSlot(k) {
+  if (phase !== 'plan') return;
+  if (selAgent !== null) return assign(selAgent, k);
+  selSlot = selSlot === k ? null : k;
+  render();
+}
+
+function clickAgent(a, k) {
+  if (phase !== 'plan' || agents[a].sta < 1) return;
+  if (k !== null) return assign(a, null); // on a slot: back to the bench
+  selAgent = selAgent === a ? null : a;
+  selSlot = null;
+  render();
+}
+
+const costFor = (agent, kind) => 1 + (agent.type === kind ? 0 : OFF_EXTRA);
+
+function send() {
+  fresh = freshMain = 0;
+  for (const s of slots) {
+    let ok = false;
+    if (s.agent !== null) {
+      const a = agents[s.agent];
+      const cost = costFor(a, s.kind);
+      ok = a.sta >= cost; // an agent who cannot pay keeps the stamina and the streak and leaves the action undone
+      if (ok) {
+        const e = effect(a, s.kind);
+        a.sta -= cost;
+        s.lost = e.mood === 'disliked' && a.streak > 0;
+        a.streak = e.streak;
+        s.gain = e.gain;
+        s.mood = e.mood;
+        fill[sub] += 1; fresh += 1;
+        main += e.gain; freshMain += e.gain;
+      }
+    }
+    s.outcome = ok ? 'ok' : s.agent === null ? 'none' : 'short';
+  }
+  phase = 'report';
+  selSlot = selAgent = null;
+  render();
+}
+
+// ---------- drawing ----------
+
+function agentEl(a, k) {
+  const ag = agents[a];
+  const out = ag.sta < 1;
+  const chip = el('span', { className: `agent ${kindClass(ag.type)}` + (selAgent === a ? ' sel' : '') + (out ? ' out' : ''), draggable: phase === 'plan' && !out });
+  chip.append(
+    el('b', { textContent: ag.type }),
+    el('small', { className: 'sta', textContent: out ? 'empty' : '●'.repeat(ag.sta) }),
+    el('small', { className: 'streak' + (ag.streak >= FORM ? ' form' : ''), textContent: ag.streak >= FORM ? `IN FORM ×${FORM_FILL}` : `streak ${ag.streak}` }),
+    el('small', { className: 'likes', textContent: `likes ${LIKES[ag.type]}` }),
+  );
+  chip.onclick = (e) => { e.stopPropagation(); clickAgent(a, k); };
+  chip.ondragstart = (e) => e.dataTransfer.setData('text/plain', String(a));
+  return chip;
+}
+
+/** Let agents be dropped on `node`: onto slot k, or back to the bench with k = null. */
+function dropZone(node, k) {
+  node.ondragover = (e) => { if (phase === 'plan') { e.preventDefault(); node.classList.add('over'); } };
+  node.ondragleave = () => node.classList.remove('over');
+  node.ondrop = (e) => { e.preventDefault(); const a = Number(e.dataTransfer.getData('text/plain')); if (Number.isInteger(a) && agents[a]) assign(a, k); };
+}
+
+/** `n` segments, `on` of them filled, the last `pop` of the filled ones drawn with a pop. */
+function segs(n, on, pop) {
+  return Array.from({ length: n }, (_, i) => {
+    const seg = el('div', { className: 'seg' + (i < on ? ' on' : '') + (i < on && i >= on - pop ? ' new' : '') });
+    if (i >= on - pop) seg.style.animationDelay = `${(i - (on - pop)) * 0.15}s`;
+    return seg;
+  });
+}
+
+function render() {
+  const over = phase === 'report' && sub === LAST;
+  const have = main;
+  const passed = have >= LINE;
+  const lastShift = shift === LEVELS.length - 1;
+  $('goalName').replaceChildren(el('small', { textContent: `SHIFT ${shift + 1} OF ${LEVELS.length} · ` }), LEVEL.goal);
+  $('score').textContent = `SCORE ${(bank + have) * POINTS}`;
+  $('hint').hidden = shift > 0 || sub > 0;
+  $('go').textContent = phase === 'plan' ? 'SEND' : !over ? 'NEXT' : !passed ? 'RETRY SHIFT' : lastShift ? 'PLAY AGAIN' : 'NEXT SHIFT';
+  $('verdict').hidden = !over;
+  $('verdict').className = 'verdict ' + (passed ? 'ok' : 'fail');
+  $('verdict').textContent = passed ? `GOAL REACHED · ${have} OF ${TOTAL}` : `SHIFT FAILED · ${have} OF ${TOTAL}, NEEDED ${LINE}`;
+
+  const min = el('div', { className: 'min' });
+  min.style.left = `${(LINE / Math.max(TOTAL, have)) * 100}%`;
+  $('mainBar').replaceChildren(...segs(Math.max(TOTAL, have), have, freshMain), min);
+
+  $('subs').style.gridTemplateColumns = `repeat(${LEVEL.subgoals.length}, 1fr)`;
+  $('subs').replaceChildren(...LEVEL.subgoals.map((s, i) => {
+    const box = el('div', { className: 'sub' + (i === sub ? ' cur' : i < sub ? ' past' : '') });
+    const bar = el('div', { className: 'bar' });
+    bar.append(...segs(s.actions.length, fill[i], i === sub ? fresh : 0));
+    box.append(el('span', { textContent: s.name }), bar);
+    return box;
+  }));
+
+  const cur = LEVEL.subgoals[sub];
+  $('desc').replaceChildren(
+    el('b', { textContent: cur.name }),
+    el('span', { textContent: `${fill[sub]} of ${cur.actions.length}` }),
+    el('small', { textContent: phase === 'plan' ? 'Decode the actions and send an agent to each.' : 'Done. What was not filled is lost.' }),
+  );
+
+  $('slots').className = 'slots' + (phase === 'report' ? ' report' : '');
+  $('slots').style.gridTemplateColumns = window.matchMedia('(max-width: 900px)').matches ? '' : `repeat(${slots.length}, 1fr)`;
+  $('slots').replaceChildren(...slots.map((s, k) => {
+    const card = el('div', { className: 'slot' + (selSlot === k ? ' sel' : '') });
+    const shown = phase === 'report' ? s.cell : s.read; // in the report the truth, before it what the player read
+    const seen = shown === null ? null : cells[shown];
+    const what = el('div', { className: 'what ' + (seen ? kindClass(seen.kind) : 'closed') });
+    if (!seen) what.textContent = '?';
+    else if (seen.kind === 'other') what.textContent = seen.text;
+    else what.append(el('span', { textContent: seen.text }), el('small', { textContent: seen.kind }));
+    card.append(el('div', { className: 'group', textContent: s.group }), what);
+    if (phase === 'report' && s.read !== s.cell) card.append(el('div', { className: 'note', textContent: s.read === null ? 'not read' : `you read: ${cells[s.read].text}` }));
+    const seat = el('div', { className: 'seat' });
+    if (s.agent === null) seat.textContent = '—';
+    else {
+      seat.append(agentEl(s.agent, k));
+      if (phase === 'plan' && seen && seen.kind !== 'other') { // what the action does to the agent, as the player believes it
+        const a = agents[s.agent];
+        const cost = costFor(a, seen.kind);
+        const e = effect(a, seen.kind);
+        const bad = cost > a.sta || (e.mood === 'disliked' && a.streak > 0);
+        const text = cost > a.sta ? `needs ${cost}, not enough`
+          : e.mood === 'own' ? `streak ${e.streak} · fills ${e.gain}`
+          : e.mood === 'liked' ? `likes it · fills ${e.gain}`
+          : a.streak > 0 ? 'streak lost · fills 1' : 'fills 1';
+        seat.append(el('div', { className: 'cost' + (bad ? ' bad' : ''), textContent: text }));
+      }
+    }
+    card.append(seat);
+    if (phase === 'report') {
+      card.append(el('div', { className: `stamp ${s.outcome}`, textContent: { ok: `DONE +${s.gain}`, short: 'NOT ENOUGH', none: 'EMPTY' }[s.outcome] }));
+      if (s.outcome === 'ok' && s.mood !== 'own') card.append(el('div', { className: 'note' + (s.lost ? ' bad' : ''), textContent: s.mood === 'liked' ? 'liked it' : s.lost ? 'streak lost' : 'not their type' }));
+    }
+    card.onclick = () => clickSlot(k);
+    dropZone(card, k);
+    return card;
+  }));
+
+  const busy = new Set(slots.map((s) => s.agent));
+  $('pool').replaceChildren(...agents.map((_, a) => a).filter((a) => !busy.has(a)).map((a) => agentEl(a, null)));
+  dropZone($('pool'), null);
+
+  const strip = (title, half) => [el('h2', { textContent: title }), ...half.map((letters, d) => el('span', { innerHTML: `<b>${d}</b>${letters}` }))];
+  $('rowKey').replaceChildren(...strip('ROW', key.rows));
+  $('colKey').replaceChildren(...strip('COLUMN', key.cols));
+
+  const t = $('table');
+  t.className = selSlot !== null ? 'picking' : '';
+  t.replaceChildren();
+  const head = t.insertRow();
+  head.append(el('th'));
+  for (let c = 0; c < 10; c++) head.append(el('th', { textContent: c }));
+  for (let r = 0; r < 10; r++) {
+    const tr = t.insertRow();
+    tr.append(el('th', { textContent: r }));
+    for (let c = 0; c < 10; c++) {
+      const i = r * 10 + c;
+      const td = el('td', { className: kindClass(cells[i].kind), textContent: cells[i].text });
+      td.onclick = () => read(i);
+      td.onmouseenter = () => cross(r, c);
+      td.onmouseleave = () => cross(-1, -1);
+      tr.append(td);
+    }
+  }
+}
+
+/** Light the row and column headers of the cell under the mouse. */
+function cross(r, c) {
+  const rows = $('table').rows;
+  [...rows[0].cells].forEach((th, j) => th.classList.toggle('hot', j === c + 1));
+  [...rows].slice(1).forEach((tr, j) => tr.cells[0].classList.toggle('hot', j === r));
+}
+
+$('go').onclick = () => {
+  if (phase === 'plan') return send();
+  if (sub < LAST) return newSub();
+  if (main < LINE) return newShift(); // failed: the same shift again, with the streaks the agents came in with
+  if (shift === LEVELS.length - 1) return startShift(0);
+  bank += main;
+  startShift(shift + 1);
+};
+startShift(0);
+</script>
+</body>
+</html>
